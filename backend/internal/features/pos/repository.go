@@ -12,6 +12,10 @@ type PosRepository interface {
 	FindTransactionByID(ctx context.Context, id uint) (*models.Transaction, error)
 	CreateTransaction(ctx context.Context, transaction *models.Transaction) (*models.Transaction, error)
 	UpdateTransaction(ctx context.Context, transaction *models.Transaction) (*models.Transaction, error)
+	FindLightningPaymentByTransactionID(ctx context.Context, transactionID uint) (*models.LightningPayment, error)
+	FindOpenLightningPayments(ctx context.Context) ([]*models.LightningPayment, error)
+	CreateLightningPayment(ctx context.Context, payment *models.LightningPayment) (*models.LightningPayment, error)
+	UpdateLightningPayment(ctx context.Context, payment *models.LightningPayment) (*models.LightningPayment, error)
 	GetBalance(ctx context.Context, vendorID uint, posID uint) (int64, error)
 	FindTransactionsByPosID(ctx context.Context, vendorID uint, posID uint) ([]*models.Transaction, error)
 	DeletePendingTransactionsBefore(ctx context.Context, cutoff time.Time) (int64, error)
@@ -44,6 +48,52 @@ func (r *posRepository) CreateTransaction(ctx context.Context, transaction *mode
 		return nil, err
 	}
 	return transaction, nil
+}
+
+func (r *posRepository) FindLightningPaymentByTransactionID(ctx context.Context, transactionID uint) (*models.LightningPayment, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	var payment models.LightningPayment
+	if err := r.db.WithContext(ctx).Where("transaction_id = ?", transactionID).First(&payment).Error; err != nil {
+		return nil, err
+	}
+	return &payment, nil
+}
+
+func (r *posRepository) FindOpenLightningPayments(ctx context.Context) ([]*models.LightningPayment, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	var payments []*models.LightningPayment
+	if err := r.db.WithContext(ctx).
+		Preload("Transaction").
+		Joins("JOIN transactions ON transactions.id = lightning_payments.transaction_id").
+		Where("transactions.accepted = ?", false).
+		Find(&payments).Error; err != nil {
+		return nil, err
+	}
+	return payments, nil
+}
+
+func (r *posRepository) CreateLightningPayment(ctx context.Context, payment *models.LightningPayment) (*models.LightningPayment, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := r.db.WithContext(ctx).Create(payment).Error; err != nil {
+		return nil, err
+	}
+	return payment, nil
+}
+
+func (r *posRepository) UpdateLightningPayment(ctx context.Context, payment *models.LightningPayment) (*models.LightningPayment, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := r.db.WithContext(ctx).Save(payment).Error; err != nil {
+		return nil, err
+	}
+	return payment, nil
 }
 
 func (r *posRepository) UpdateTransaction(ctx context.Context, transaction *models.Transaction) (*models.Transaction, error) {

@@ -24,6 +24,29 @@ type Transaction struct {
 	SubTransactions       []*SubTransaction `gorm:"foreignKey:TransactionID"`
 	TransferID            *uint             `gorm:"index"` // Foreign key, nullable if not all transactions are transferred
 	Transfer              *Transfer         `gorm:"foreignKey:TransferID"`
+	LightningPayment      *LightningPayment `gorm:"foreignKey:TransactionID"`
+}
+
+type LightningPayment struct {
+	gorm.Model
+	TransactionID       uint `gorm:"not null;uniqueIndex"`
+	Transaction         Transaction
+	ProviderTradeID     string `gorm:"not null;uniqueIndex"`
+	Status              string `gorm:"not null;index"`
+	ProviderName        string
+	ProviderID          string
+	TickerFrom          string `gorm:"not null"`
+	NetworkFrom         string `gorm:"not null"`
+	TickerTo            string `gorm:"not null"`
+	NetworkTo           string `gorm:"not null"`
+	AmountFrom          string
+	AmountTo            string
+	AddressProvider     string `gorm:"type:text;not null"`
+	AddressProviderMemo string `gorm:"type:text"`
+	AddressUser         string `gorm:"type:text;not null"`
+	RefundAddress       string `gorm:"type:text"`
+	Password            string
+	RawResponse         *string `gorm:"type:jsonb"`
 }
 
 type SubTransaction struct {

@@ -44,6 +44,13 @@ type exportTransactionsResponse struct {
 	CSVData string `json:"csv_data"`
 }
 
+type createLightningPaymentRequest struct {
+	AmountFrom    string `json:"amount_from"`
+	RefundAddress string `json:"refund_address"`
+	Provider      string `json:"provider"`
+	WebhookKey    string `json:"webhook_key"`
+}
+
 func (h *PosHandler) CreateTransaction(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
@@ -121,6 +128,94 @@ func (h *PosHandler) GetTransaction(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(transaction)
+}
+
+func (h *PosHandler) CreateLightningPayment(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	r = r.WithContext(ctx)
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+
+	transactionID, ok := transactionIDFromRoute(w, r)
+	if !ok {
+		return
+	}
+
+	var req createLightningPaymentRequest
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	vendorID, posID, ok := posClaims(w, r)
+	if !ok {
+		return
+	}
+
+	result, httpErr := h.service.CreateLightningPayment(ctx, transactionID, vendorID, posID, CreateLightningPaymentInput{
+		AmountFrom:    req.AmountFrom,
+		RefundAddress: req.RefundAddress,
+		Provider:      req.Provider,
+		WebhookKey:    req.WebhookKey,
+	})
+	if httpErr != nil {
+		http.Error(w, httpErr.Message, httpErr.Code)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(result)
+	io.Copy(io.Discard, r.Body)
+}
+
+func (h *PosHandler) GetLightningPayment(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	r = r.WithContext(ctx)
+
+	transactionID, ok := transactionIDFromRoute(w, r)
+	if !ok {
+		return
+	}
+	vendorID, posID, ok := posClaims(w, r)
+	if !ok {
+		return
+	}
+
+	result, httpErr := h.service.GetLightningPayment(ctx, transactionID, vendorID, posID)
+	if httpErr != nil {
+		http.Error(w, httpErr.Message, httpErr.Code)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(result)
+}
+
+func (h *PosHandler) RefreshLightningPayment(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	r = r.WithContext(ctx)
+
+	transactionID, ok := transactionIDFromRoute(w, r)
+	if !ok {
+		return
+	}
+	vendorID, posID, ok := posClaims(w, r)
+	if !ok {
+		return
+	}
+
+	result, httpErr := h.service.RefreshLightningPayment(ctx, transactionID, vendorID, posID)
+	if httpErr != nil {
+		http.Error(w, httpErr.Message, httpErr.Code)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(result)
 }
 
 func (h *PosHandler) ListTransactions(w http.ResponseWriter, r *http.Request) {
@@ -228,4 +323,31 @@ func (h *PosHandler) GetPosBalance(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)
+}
+
+func transactionIDFromRoute(w http.ResponseWriter, r *http.Request) (uint, bool) {
+	vars := chi.URLParam(r, "id")
+	transactionID, err := strconv.ParseUint(vars, 10, 64)
+	if err != nil {
+		http.Error(w, "Invalid transaction ID", http.StatusBadRequest)
+		return 0, false
+	}
+	return uint(transactionID), true
+}
+
+func posClaims(w http.ResponseWriter, r *http.Request) (uint, uint, bool) {
+	role, ok := utils.GetClaimFromContext(r.Context(), models.ClaimsRoleKey)
+	if !ok || role != "pos" {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return 0, 0, false
+	}
+
+	vendorIDPtr, _ := r.Context().Value(models.ClaimsVendorIDKey).(*uint)
+	posIDPtr, _ := r.Context().Value(models.ClaimsPosIDKey).(*uint)
+	if vendorIDPtr == nil || posIDPtr == nil {
+		http.Error(w, "Vendor ID and POS ID are required", http.StatusBadRequest)
+		return 0, 0, false
+	}
+
+	return *vendorIDPtr, *posIDPtr, true
 }

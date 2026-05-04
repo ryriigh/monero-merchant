@@ -214,6 +214,8 @@ VPS/Docker setup. It includes:
   preserves them for future updates.
 - a browser home page with health check, POS connection details, admin console,
   and vendor dashboard links.
+- optional Bitcoin Lightning checkout through Trocador, which creates a BTC
+  Lightning invoice that pays the POS transaction's Monero subaddress.
 
 Validate the package locally with:
 

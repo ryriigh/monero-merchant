@@ -86,6 +86,23 @@ class TransactionManager @Inject constructor(
         }
     }
 
+    suspend fun switchCurrentTransactionToLightning(): TransactionResult {
+        val currentTx = _currentTransaction.value
+            ?: return TransactionResult.Error("No active transaction to convert to Lightning")
+        val transactionId = currentTx.transactionId
+            ?: return TransactionResult.Error("No active transaction ID to convert to Lightning")
+
+        return when (val response = backendRepository.createLightningPayment(transactionId)) {
+            is DataResult.Failure -> TransactionResult.Error(response.message)
+            is DataResult.Success -> TransactionResult.Success(
+                address = response.data.invoice,
+                qrCodeUri = response.data.invoice,
+                transactionId = transactionId
+            )
+        }
+    }
+
+
     private fun registerActiveTransaction(
         fiatAmount: Double,
         primaryFiatCurrency: String,

@@ -15,6 +15,7 @@ import com.moneromerchant.pos.data.remote.backend.model.BackendBalancePosRespons
 import com.moneromerchant.pos.data.remote.backend.model.BackendCreateTransactionRequest
 import com.moneromerchant.pos.data.remote.backend.model.BackendCreateTransactionResponse
 import com.moneromerchant.pos.data.remote.backend.model.BackendHealthResponse
+import com.moneromerchant.pos.data.remote.backend.model.BackendLightningPaymentResponse
 import com.moneromerchant.pos.data.remote.backend.model.BackendTransactionHistoryResponse
 import com.moneromerchant.pos.data.remote.backend.model.BackendTransactionStatusUpdate
 import com.moneromerchant.pos.di.ApplicationScope
@@ -53,6 +54,10 @@ class BackendRepository @Inject constructor(
 
     suspend fun createTransaction(request: BackendCreateTransactionRequest): DataResult<BackendCreateTransactionResponse> {
         return backendRemoteDataSource.createTransaction(request)
+    }
+
+    suspend fun createLightningPayment(transactionId: Int): DataResult<BackendLightningPaymentResponse> {
+        return backendRemoteDataSource.createLightningPayment(transactionId)
     }
 
     suspend fun fetchTransactionHistory(): DataResult<BackendTransactionHistoryResponse> {

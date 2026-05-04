@@ -96,6 +96,8 @@ services:
       DB_PORT: 5432
       MONEROPAY_BASE_URL: http://moneropay:5000
       MONEROPAY_CALLBACK_URL: http://backend:8080/callback/
+      TROCADOR_BASE_URL: ${TROCADOR_BASE_URL:-https://api.trocador.app}
+      TROCADOR_API_KEY: ${TROCADOR_API_KEY:-}
       MONERO_DAEMON_RPC_HOSTNAME: ${MONERO_DAEMON_RPC_HOSTNAME:-xmr-node.cakewallet.com}
       MONERO_DAEMON_RPC_PORT: ${MONERO_DAEMON_RPC_PORT:-18081}
       MONERO_WALLET_RPC_ENDPOINT: http://monero-wallet-rpc:28081/json_rpc

@@ -33,6 +33,10 @@ type Config struct {
 	MoneroPayBaseURL     string
 	MoneroPayCallbackURL string
 
+	// Trocador API Configuration
+	TrocadorBaseURL string
+	TrocadorAPIKey  string
+
 	// Monero Wallet RPC Configuration
 	MoneroWalletRPCEndpoint string
 	MoneroWalletRPCUsername string
@@ -77,6 +81,10 @@ func LoadConfig() (*Config, error) {
 		MoneroPayBaseURL:     os.Getenv("MONEROPAY_BASE_URL"),
 		MoneroPayCallbackURL: os.Getenv("MONEROPAY_CALLBACK_URL"),
 
+		// Trocador API Configuration
+		TrocadorBaseURL: os.Getenv("TROCADOR_BASE_URL"),
+		TrocadorAPIKey:  os.Getenv("TROCADOR_API_KEY"),
+
 		// Monero Wallet RPC Configuration
 		MoneroWalletRPCEndpoint: os.Getenv("MONERO_WALLET_RPC_ENDPOINT"),
 		MoneroWalletRPCUsername: os.Getenv("MONERO_WALLET_RPC_USERNAME"),
@@ -96,6 +104,10 @@ func LoadConfig() (*Config, error) {
 			return nil, fmt.Errorf("invalid WALLET_AUTO_REFRESH_PERIOD: %s", period)
 		}
 		config.WalletAutoRefreshPeriod = uint32(value)
+	}
+
+	if config.TrocadorBaseURL == "" {
+		config.TrocadorBaseURL = "https://api.trocador.app"
 	}
 
 	// Validate required fields

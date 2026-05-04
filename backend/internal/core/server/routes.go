@@ -63,6 +63,7 @@ func NewRouter(ctx context.Context, cfg *config.Config, db *gorm.DB, rpcClient *
 	authService := auth.NewAuthService(authRepository, cfg)
 	posService := pos.NewPosService(posRepository, cfg, moneroPayClient)
 	posService.StartPendingCleanup(ctx, 15*time.Minute, 2*time.Hour)
+	posService.StartLightningPaymentChecker(ctx, 30*time.Second)
 	callbackService := callback.NewCallbackService(callbackRepository, cfg, moneroPayClient)
 	callbackService.StartConfirmationChecker(ctx, 2*time.Second) // Check for confirmations every 2 seconds
 	miscService := misc.NewMiscService(miscRepository, cfg, moneroPayClient)
@@ -125,6 +126,9 @@ func NewRouter(ctx context.Context, cfg *config.Config, db *gorm.DB, rpcClient *
 		// POS routes
 		r.Post("/pos/create-transaction", posHandler.CreateTransaction)
 		r.Get("/pos/transaction/{id}", posHandler.GetTransaction)
+		r.Post("/pos/transaction/{id}/lightning", posHandler.CreateLightningPayment)
+		r.Get("/pos/transaction/{id}/lightning", posHandler.GetLightningPayment)
+		r.Post("/pos/transaction/{id}/lightning/refresh", posHandler.RefreshLightningPayment)
 		r.Get("/pos/transactions", posHandler.ListTransactions)
 		r.Get("/pos/balance", posHandler.GetPosBalance)
 		r.Get("/pos/export", posHandler.ExportTransactions)

@@ -60,6 +60,8 @@ class PaymentCheckoutViewModel @Inject constructor(
     var qrCodeUri by mutableStateOf("")
     var address by mutableStateOf("")
     var errorMessage by mutableStateOf("")
+    var paymentMethodLabel by mutableStateOf("Monero")
+    private var lightningPaymentRequested = false
 
     init {
         fetchExchangeRates()
@@ -132,11 +134,34 @@ class PaymentCheckoutViewModel @Inject constructor(
                 is TransactionResult.Success -> {
                     address = result.address
                     qrCodeUri = result.qrCodeUri
+                    paymentMethodLabel = "Monero"
                     hceRepository.updateUri(result.qrCodeUri)
                     Log.i(logTag, "Transaction created: ${result.transactionId}")
                 }
             }
             createTransactionJob = null
+        }
+    }
+
+    fun switchToLightning() {
+        if (lightningPaymentRequested || qrCodeUri.isEmpty()) return
+        lightningPaymentRequested = true
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                transactionManager.switchCurrentTransactionToLightning()
+            }
+            when (result) {
+                is TransactionResult.Error -> {
+                    errorMessage = result.message
+                    lightningPaymentRequested = false
+                }
+                is TransactionResult.Success -> {
+                    address = result.address
+                    qrCodeUri = result.qrCodeUri
+                    paymentMethodLabel = "Bitcoin Lightning"
+                    hceRepository.updateUri(result.qrCodeUri)
+                }
+            }
         }
     }
 

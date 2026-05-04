@@ -19,9 +19,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.serialization.json.Json
 import com.moneromerchant.pos.data.remote.backend.model.BackendBalancePosResponse
+import com.moneromerchant.pos.data.remote.backend.model.BackendCreateLightningPaymentRequest
 import com.moneromerchant.pos.data.remote.backend.model.BackendCreateTransactionRequest
 import com.moneromerchant.pos.data.remote.backend.model.BackendCreateTransactionResponse
 import com.moneromerchant.pos.data.remote.backend.model.BackendHealthResponse
+import com.moneromerchant.pos.data.remote.backend.model.BackendLightningPaymentResponse
 import com.moneromerchant.pos.data.remote.backend.model.BackendTransactionHistoryResponse
 import com.moneromerchant.pos.data.remote.backend.model.BackendTransactionStatusUpdate
 import com.moneromerchant.pos.di.MainKtorClient
@@ -54,6 +56,17 @@ class BackendRemoteDataSource @Inject constructor(
         return try {
             val response = httpClient.post("pos/create-transaction") {
                 setBody(backendCreateTransactionRequest)
+            }
+            DataResult.Success(response.body())
+        } catch (e: Exception) {
+            DataResult.Failure(message = e.message ?: "Unknown error")
+        }
+    }
+
+    suspend fun createLightningPayment(transactionId: Int): DataResult<BackendLightningPaymentResponse> {
+        return try {
+            val response = httpClient.post("pos/transaction/$transactionId/lightning") {
+                setBody(BackendCreateLightningPaymentRequest())
             }
             DataResult.Success(response.body())
         } catch (e: Exception) {

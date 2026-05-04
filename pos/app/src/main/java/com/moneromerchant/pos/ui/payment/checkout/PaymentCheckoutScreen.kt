@@ -38,6 +38,8 @@ fun PaymentCheckoutScreenRoot(viewModel: PaymentCheckoutViewModel, navController
         exchangeRates = viewModel.exchangeRates,
         targetXMRvalue = viewModel.targetXMRvalue,
         qrCodeUri = viewModel.qrCodeUri,
+        paymentMethodLabel = viewModel.paymentMethodLabel,
+        switchToLightning = viewModel::switchToLightning,
         generateQRCode = viewModel::generateQRCode,
         navigateBack = viewModel::navigateBack,
         errorMessage = viewModel.errorMessage,
@@ -54,6 +56,8 @@ fun PaymentCheckoutScreen(
     exchangeRates: Map<String, Double>?,
     targetXMRvalue: BigDecimal,
     qrCodeUri: String,
+    paymentMethodLabel: String,
+    switchToLightning: () -> Unit,
     generateQRCode: (String, Int, Int, Int, Int, Int) -> Bitmap,
     navigateBack: () -> Unit,
     errorMessage: String,
@@ -73,6 +77,12 @@ fun PaymentCheckoutScreen(
                 QRCodeWithImage(qrCodeUri, generateQRCode)
             }
             Spacer(modifier = Modifier.height(20.dp))
+            Text("Payment method: $paymentMethodLabel", style = MaterialTheme.typography.labelMedium)
+            Spacer(modifier = Modifier.height(8.dp))
+            FilledTonalButton(onClick = switchToLightning, enabled = paymentMethodLabel != "Bitcoin Lightning" && qrCodeUri.isNotEmpty()) {
+                Text("Pay with Bitcoin Lightning")
+            }
+            Spacer(modifier = Modifier.height(16.dp))
             FiatCard("Total Amount", primaryFiatCurrency, exchangeRates?.get(primaryFiatCurrency), paymentValue.toString(), xmrValue = targetXMRvalue)
             Spacer(modifier = Modifier.height(16.dp))
             ReferenceCurrenciesCard(referenceFiatCurrencies, exchangeRates, targetXMRvalue)
